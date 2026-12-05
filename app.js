@@ -79,6 +79,7 @@ let triggerMode = "raise";
 let notePool = buildNotePool("major");
 let startIndex = Math.max(0, notePool.indexOf(60));
 const pressedState = new Array(10).fill(false);
+const confirmFrames = new Array(10).fill(0);
 const keyElements = [];
 
 let running = false;
@@ -502,9 +503,6 @@ function dist2D(a, b) {
   return Math.hypot((a.x - b.x) * aspect, a.y - b.y);
 }
 
-// 2-frame debounce counters so single-frame landmark jitter never fires false notes
-const confirmFrames = new Array(10).fill(0);
-
 function isFingerActive(lm, slotIdx, slot, wasActive) {
   // Built specifically for palms facing directly toward the camera:
   // Zero drift, immune to moving the hand, works with a light bend (no full curl!).
@@ -527,7 +525,7 @@ function isFingerActive(lm, slotIdx, slot, wasActive) {
     const ext = dist2D(lm[slot.mcp], lm[slot.tip]) / mcpToPip;
 
     if (triggerMode === "fold") {
-      rawActive = wasActive ? ext < 1.66 : ext < 1.54;
+      rawActive = wasActive ? ext < 1.48 : ext < 1.38;
     } else {
       // Effortless raise from a curled palm (works cleanly even for ring & pinky!)
       const wristToPip = dist2D(lm[0], lm[slot.pip]) || 0.05;
@@ -606,25 +604,22 @@ function detectLoop() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     const hands = results.landmarks || [];
-    const worldHands = results.worldLandmarks || [];
     const isMirrored = facingMode === "user";
     const activeNotes = getActiveNotes();
     const nextPressed = new Array(10).fill(false);
 
-    const handEntries = hands.map((lm, i) => ({
+    const handEntries = hands.map((lm) => ({
       lm,
-      worldLm: worldHands[i] || null,
       screenX: isMirrored ? 1 - lm[0].x : lm[0].x
     }));
     let leftHand = null, rightHand = null;
-    let leftWorld = null, rightWorld = null;
     if (handEntries.length === 2) {
       handEntries.sort((a, b) => a.screenX - b.screenX);
-      leftHand = handEntries[0].lm; leftWorld = handEntries[0].worldLm;
-      rightHand = handEntries[1].lm; rightWorld = handEntries[1].worldLm;
+      leftHand = handEntries[0].lm;
+      rightHand = handEntries[1].lm;
     } else if (handEntries.length === 1) {
-      if (handEntries[0].screenX < 0.5) { leftHand = handEntries[0].lm; leftWorld = handEntries[0].worldLm; }
-      else { rightHand = handEntries[0].lm; rightWorld = handEntries[0].worldLm; }
+      if (handEntries[0].screenX < 0.5) leftHand = handEntries[0].lm;
+      else rightHand = handEntries[0].lm;
     }
 
     ctx.save();
