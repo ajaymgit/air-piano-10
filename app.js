@@ -497,42 +497,36 @@ let handLandmarker = null, stream = null, rafId = null;
 let facingMode = "user", lastVideoTime = -1;
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const dist3D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
 
-function angleDeg(a, b, c) {
-  const v1x = a.x - b.x, v1y = a.y - b.y;
-  const v2x = c.x - b.x, v2y = c.y - b.y;
-  const m1 = Math.hypot(v1x, v1y) || 1e-6;
-  const m2 = Math.hypot(v2x, v2y) || 1e-6;
-  const cos = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (m1 * m2)));
-  return (Math.acos(cos) * 180) / Math.PI;
+function isThumbOpen(lm, worldLm, wasOpen) {
+  // Prefer true 3D metric worldLandmarks (immune to 16:9 aspect ratio distortion)
+  const pts = worldLm || lm;
+  const d = worldLm ? dist3D : (a, b) => {
+    const aspect = (canvas.width && canvas.height) ? canvas.width / canvas.height : 1.6;
+    return Math.hypot((a.x - b.x) * aspect, a.y - b.y);
+  };
+
+  const palm = d(pts[0], pts[9]) || 0.08;
+  const tipToPinky = d(pts[4], pts[17]);
+  const ipToPinky = d(pts[3], pts[17]);
+  const tipToIndex = d(pts[4], pts[5]) / palm;
+
+  // Hysteresis: open thumb extends past its IP joint away from pinky base & clear of index base
+  if (wasOpen) {
+    return tipToPinky > ipToPinky * 0.98 && tipToIndex > 0.38;
+  }
+  return tipToPinky > ipToPinky * 1.05 && tipToIndex > 0.46;
 }
 
-function isFingerActive(lm, slot, wasActive) {
-  const wrist = lm[0], tip = lm[slot.tip], pip = lm[slot.pip];
-  const palmScale = dist(wrist, lm[9]) || 0.1;
-
+function isFingerActive(lm, worldLm, slot, wasActive) {
   if (slot.tip === 4) {
-    // Joint bend angle at thumb IP (180 = straight, <140 = bent)
-    // plus normalized separation from index knuckle (5) and middle knuckle (9)
-    const bend = angleDeg(lm[2], lm[3], lm[4]);
-    const spreadIndex = dist(tip, lm[5]) / palmScale;
-    const spreadMid = dist(tip, lm[9]) / palmScale;
-
-    if (triggerMode === "raise") {
-      // Curled fist at rest -> require straight + wide thumb to trigger (with hysteresis)
-      if (wasActive) {
-        return bend > 142 && spreadIndex > 0.46 && spreadMid > 0.62;
-      }
-      return bend > 154 && spreadIndex > 0.56 && spreadMid > 0.74;
-    } else {
-      // Open hand at rest -> require clear inward tuck/bend to trigger (with hysteresis)
-      if (wasActive) {
-        return spreadMid < 0.60 || (bend < 144 && spreadIndex < 0.46);
-      }
-      return spreadMid < 0.50 || (bend < 134 && spreadIndex < 0.38);
-    }
+    const wasOpen = triggerMode === "raise" ? wasActive : !wasActive;
+    const open = isThumbOpen(lm, worldLm, wasOpen);
+    return triggerMode === "raise" ? open : !open;
   }
 
+  const wrist = lm[0], tip = lm[slot.tip], pip = lm[slot.pip];
   if (triggerMode === "raise") {
     return dist(wrist, tip) > dist(wrist, pip) * 1.15 && tip.y < pip.y - 0.01;
   } else {
@@ -598,18 +592,25 @@ function detectLoop() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     const hands = results.landmarks || [];
+    const worldHands = results.worldLandmarks || [];
     const isMirrored = facingMode === "user";
     const activeNotes = getActiveNotes();
     const nextPressed = new Array(10).fill(false);
 
-    const handEntries = hands.map((lm) => ({ lm, screenX: isMirrored ? 1 - lm[0].x : lm[0].x }));
+    const handEntries = hands.map((lm, i) => ({
+      lm,
+      worldLm: worldHands[i] || null,
+      screenX: isMirrored ? 1 - lm[0].x : lm[0].x
+    }));
     let leftHand = null, rightHand = null;
+    let leftWorld = null, rightWorld = null;
     if (handEntries.length === 2) {
       handEntries.sort((a, b) => a.screenX - b.screenX);
-      leftHand = handEntries[0].lm; rightHand = handEntries[1].lm;
+      leftHand = handEntries[0].lm; leftWorld = handEntries[0].worldLm;
+      rightHand = handEntries[1].lm; rightWorld = handEntries[1].worldLm;
     } else if (handEntries.length === 1) {
-      if (handEntries[0].screenX < 0.5) leftHand = handEntries[0].lm;
-      else rightHand = handEntries[0].lm;
+      if (handEntries[0].screenX < 0.5) { leftHand = handEntries[0].lm; leftWorld = handEntries[0].worldLm; }
+      else { rightHand = handEntries[0].lm; rightWorld = handEntries[0].worldLm; }
     }
 
     ctx.save();
@@ -624,8 +625,9 @@ function detectLoop() {
 
     FINGER_SLOTS.forEach((slot, slotIdx) => {
       const lm = slot.hand === "Left" ? leftHand : rightHand;
+      const worldLm = slot.hand === "Left" ? leftWorld : rightWorld;
       if (!lm) return;
-      const active = isFingerActive(lm, slot, pressedState[slotIdx]);
+      const active = isFingerActive(lm, worldLm, slot, pressedState[slotIdx]);
       nextPressed[slotIdx] = active;
 
       const tip = lm[slot.tip];
