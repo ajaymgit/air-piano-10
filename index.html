@@ -493,7 +493,7 @@
   <header>
     <span class="eyebrow">Pastel Air Synth • 10 Fingers, 10 Keys</span>
     <h1>Air Piano 10</h1>
-    <p>Curl any finger in mid-air to play chords and melodies, and slide your 10-key window anywhere across the keyboard.</p>
+    <p>Keep both hands loosely curled, then raise or extend any finger to play its key — slide your 10-key window anywhere on the keyboard.</p>
   </header>
 
   <div class="stage">
@@ -848,13 +848,19 @@
       const pip = lm[slot.pip];
 
       if (slot.tip === 4) {
+        // Thumb raised/extended outward away from a curled fist:
+        // tip must extend past its IP joint away from the pinky knuckle (17)
+        // AND be clearly separated from the index knuckle (5).
         const palmScale = dist(wrist, lm[9]) || 0.1;
-        return dist(tip, lm[13]) / palmScale < 0.72;
+        const extendedOutward = dist(tip, lm[17]) > dist(pip, lm[17]) * 1.14;
+        const clearOfIndex = dist(tip, lm[5]) / palmScale > 0.56;
+        return extendedOutward && clearOfIndex;
       }
 
-      const curled = dist(wrist, tip) < dist(wrist, pip) * 1.08;
-      const dipped = tip.y > pip.y - 0.008;
-      return curled || dipped;
+      // Index, Middle, Ring, Pinky: raised/extended when tip stretches above & away from PIP
+      const extended = dist(wrist, tip) > dist(wrist, pip) * 1.15;
+      const raisedUp = tip.y < pip.y - 0.01;
+      return extended && raisedUp;
     }
 
     async function initModel() {
@@ -916,7 +922,7 @@
       lastVideoTime = -1;
       stopBtn.disabled = false;
       flipBtn.disabled = false;
-      statusPill.textContent = "Live • Curl any finger to play";
+      statusPill.textContent = "Live • Keep hands curled, raise any finger to play";
       statusPill.classList.add("ready");
       detectLoop();
     }
