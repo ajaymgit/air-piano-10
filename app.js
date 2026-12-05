@@ -517,9 +517,9 @@ function isFingerActive(lm, slotIdx, slot, wasActive) {
     const thumbRatio = dist2D(lm[4], lm[17]) / mcpToPinky;
 
     if (triggerMode === "fold") {
-      rawActive = wasActive ? thumbRatio < 1.12 : thumbRatio < 1.02;
+      rawActive = wasActive ? thumbRatio < 1.08 : thumbRatio < 0.98;
     } else {
-      rawActive = wasActive ? thumbRatio > 1.12 : thumbRatio > 1.22;
+      rawActive = wasActive ? thumbRatio > 1.06 : thumbRatio > 1.14;
     }
   } else {
     // 4 fingers: MCP->TIP / MCP->PIP ratio (straight = ~1.85-2.05, light bend toward camera < 1.58)
@@ -527,10 +527,15 @@ function isFingerActive(lm, slotIdx, slot, wasActive) {
     const ext = dist2D(lm[slot.mcp], lm[slot.tip]) / mcpToPip;
 
     if (triggerMode === "fold") {
-      rawActive = wasActive ? ext < 1.68 : ext < 1.56;
+      rawActive = wasActive ? ext < 1.66 : ext < 1.54;
     } else {
-      const pointingUp = lm[slot.tip].y < lm[slot.pip].y;
-      rawActive = wasActive ? (ext > 1.60 && pointingUp) : (ext > 1.74 && pointingUp);
+      // Effortless raise from a curled palm (works cleanly even for ring & pinky!)
+      const wristToPip = dist2D(lm[0], lm[slot.pip]) || 0.05;
+      const wristRatio = dist2D(lm[0], lm[slot.tip]) / wristToPip;
+      const abovePip = lm[slot.tip].y < lm[slot.pip].y - 0.005;
+      rawActive = wasActive
+        ? (wristRatio > 1.08 && abovePip)
+        : (wristRatio > 1.16 && abovePip);
     }
   }
 
