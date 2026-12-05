@@ -1,9 +1,9 @@
 {
-  "name": "AIR PIANO 10 — 10 Fingers, 10 Keys",
+  "name": "Air Piano 10 — Pastel 10-Finger Synth",
   "short_name": "Air Piano 10",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#0a0e14",
-  "theme_color": "#0a0e14",
+  "background_color": "#fbf7f4",
+  "theme_color": "#fbf7f4",
   "orientation": "portrait"
 }

@@ -3,23 +3,32 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0a0e14" />
+  <meta name="theme-color" content="#fbf7f4" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Air Piano 10" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <title>AIR PIANO 10 — 10 Fingers, 10 Keys</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <title>Air Piano 10 — Pastel 10-Finger Synth</title>
   <style>
     :root {
-      --bg: #0a0e14;
-      --card: #121923;
-      --border: #233042;
-      --text: #eef4fb;
-      --muted: #8ea1b8;
-      --accent: #00f0ff;
-      --green: #00ff7b;
-      --left-color: #38bdf8;
-      --right-color: #34d399;
+      --bg: #fbf7f4;
+      --surface: rgba(255, 255, 255, 0.78);
+      --surface-solid: #ffffff;
+      --border: rgba(167, 139, 250, 0.24);
+      --ink: #352f44;
+      --muted: #7c728e;
+      --lavender: #a78bfa;
+      --lavender-soft: #ede9fe;
+      --peach: #fb7185;
+      --peach-soft: #ffe4e6;
+      --mint: #34d399;
+      --mint-soft: #d1fae5;
+      --butter: #fef3c7;
+      --sky: #e0f2fe;
+      --shadow: 0 14px 36px rgba(109, 89, 155, 0.11);
     }
 
     * {
@@ -30,46 +39,75 @@
     }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top, #132236 0%, var(--bg) 62%);
-      color: var(--text);
+      font-family: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
       min-height: 100dvh;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(at 12% 10%, #ffdbe9 0px, transparent 48%),
+        radial-gradient(at 88% 12%, #d8f3ff 0px, transparent 48%),
+        radial-gradient(at 80% 85%, #d6fae6 0px, transparent 50%),
+        radial-gradient(at 15% 88%, #eae2ff 0px, transparent 50%);
+      background-attachment: fixed;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: max(14px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom));
-      gap: 12px;
+      padding: max(18px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom));
+      gap: 16px;
     }
 
     header {
       text-align: center;
-      max-width: 900px;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid rgba(251, 113, 133, 0.28);
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #b85d79;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      box-shadow: 0 4px 12px rgba(251, 113, 133, 0.1);
     }
 
     h1 {
-      font-size: clamp(1.45rem, 4.5vw, 2.2rem);
-      letter-spacing: 0.04em;
-      background: linear-gradient(90deg, var(--left-color), var(--green));
+      font-size: clamp(1.85rem, 5vw, 2.75rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      background: linear-gradient(105deg, #6d5ce7 0%, #ec6b98 52%, #36b993 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
+      line-height: 1.1;
     }
 
     header p {
       color: var(--muted);
-      font-size: clamp(0.82rem, 2.6vw, 0.94rem);
-      margin-top: 3px;
+      font-size: clamp(0.88rem, 2.6vw, 1rem);
+      max-width: 600px;
+      line-height: 1.45;
     }
 
     .stage {
       position: relative;
       width: 100%;
-      max-width: 900px;
+      max-width: 920px;
       aspect-ratio: 16 / 9;
-      background: #05080c;
-      border: 1px solid var(--border);
-      border-radius: 16px;
+      background: linear-gradient(135deg, #f3ecff 0%, #ffeef4 50%, #e8fbf3 100%);
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      border-radius: 24px;
       overflow: hidden;
-      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
+      box-shadow: var(--shadow), 0 0 0 1px rgba(167, 139, 250, 0.16);
     }
 
     video, canvas {
@@ -91,18 +129,35 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 10px;
       text-align: center;
-      padding: 20px;
+      padding: 24px;
       color: var(--muted);
       z-index: 2;
     }
 
+    .placeholder-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.9);
+      display: grid;
+      place-items: center;
+      font-size: 1.7rem;
+      box-shadow: 0 8px 20px rgba(139, 92, 246, 0.14);
+    }
+
+    .placeholder strong {
+      color: var(--ink);
+      font-size: 1.12rem;
+      font-weight: 800;
+    }
+
     .hud {
       position: absolute;
-      left: 10px;
-      right: 10px;
-      bottom: 10px;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -113,62 +168,82 @@
     }
 
     .pill {
-      background: rgba(10, 14, 20, 0.8);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      padding: 5px 11px;
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: 6px 13px;
       border-radius: 999px;
-      font-size: 0.78rem;
-      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--ink);
+      box-shadow: 0 4px 12px rgba(53, 47, 68, 0.08);
     }
 
     .pill.ready {
-      border-color: rgba(0, 255, 123, 0.5);
-      color: var(--green);
+      background: rgba(209, 250, 229, 0.92);
+      color: #0f766e;
+      border-color: rgba(52, 211, 153, 0.45);
     }
 
-    .controls, .range-panel {
+    .card {
       width: 100%;
-      max-width: 900px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
+      max-width: 920px;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(255, 255, 255, 0.92);
+      border-radius: 22px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
     }
 
     .controls {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 8px;
+      gap: 9px;
     }
 
     button, select {
-      background: #192331;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 14px;
-      min-height: 42px;
-      font-size: 0.88rem;
-      font-weight: 600;
+      font-family: inherit;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ink);
+      border: 1.5px solid rgba(167, 139, 250, 0.25);
+      border-radius: 14px;
+      padding: 10px 16px;
+      min-height: 44px;
+      font-size: 0.9rem;
+      font-weight: 800;
       cursor: pointer;
-      transition: border-color 0.15s ease, transform 0.08s ease;
+      box-shadow: 0 4px 10px rgba(109, 89, 155, 0.06);
+      transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
     }
 
-    button:active { transform: scale(0.97); }
-    button:hover, select:hover { border-color: var(--green); }
+    button:hover, select:hover {
+      border-color: var(--lavender);
+      box-shadow: 0 6px 16px rgba(139, 92, 246, 0.14);
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
 
     button.primary {
-      background: linear-gradient(90deg, var(--left-color), var(--green));
-      color: #051314;
+      background: linear-gradient(105deg, #a78bfa 0%, #f472b6 100%);
+      color: #ffffff;
       border: none;
+      box-shadow: 0 8px 20px rgba(244, 114, 182, 0.3);
+    }
+
+    button.primary:hover {
+      box-shadow: 0 10px 24px rgba(167, 139, 250, 0.38);
     }
 
     button:disabled {
-      opacity: 0.48;
+      opacity: 0.45;
       cursor: not-allowed;
+      box-shadow: none;
     }
 
     .range-header {
@@ -177,22 +252,22 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
 
     .range-title {
-      font-size: 0.92rem;
-      font-weight: 700;
-      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--ink);
     }
 
     .range-badge {
-      font-size: 0.84rem;
-      font-weight: 700;
-      color: var(--green);
-      background: rgba(0, 255, 123, 0.12);
-      border: 1px solid rgba(0, 255, 123, 0.35);
-      padding: 4px 10px;
+      font-size: 0.86rem;
+      font-weight: 900;
+      color: #6d28d9;
+      background: var(--lavender-soft);
+      border: 1px solid rgba(167, 139, 250, 0.4);
+      padding: 5px 13px;
       border-radius: 999px;
     }
 
@@ -201,195 +276,261 @@
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
+    }
+
+    .shift-row button {
+      padding: 8px 13px;
+      min-height: 38px;
+      font-size: 0.84rem;
     }
 
     .shift-row input[type="range"] {
       flex: 1;
       min-width: 140px;
-      accent-color: var(--green);
-      height: 6px;
+      accent-color: #a78bfa;
+      height: 7px;
       cursor: pointer;
     }
 
-    /* Full keyboard overview (click anywhere to move the 10-key window!) */
+    /* Full keyboard overview strip */
     .full-kb-wrap {
       overflow-x: auto;
       padding-bottom: 6px;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
 
     .full-kb {
       display: flex;
-      gap: 2px;
-      min-width: 520px;
-      height: 46px;
+      gap: 3px;
+      min-width: 540px;
+      height: 50px;
       align-items: stretch;
+      background: rgba(255, 255, 255, 0.55);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid rgba(167, 139, 250, 0.18);
     }
 
     .mini-key {
       flex: 1;
-      background: #1f2b3a;
-      border: 1px solid #2b3a4d;
-      border-radius: 0 0 5px 5px;
-      color: #7c90a8;
+      background: #ffffff;
+      border: 1px solid #e6def5;
+      border-radius: 5px 5px 7px 7px;
+      color: #9e94b3;
       font-size: 0.62rem;
+      font-weight: 800;
       display: flex;
       align-items: flex-end;
       justify-content: center;
       padding-bottom: 4px;
       cursor: pointer;
       user-select: none;
-      transition: background 0.1s ease;
+      transition: background 0.12s ease, transform 0.08s ease;
+    }
+
+    .mini-key:hover {
+      background: var(--butter);
     }
 
     .mini-key.sharp {
-      background: #0d131c;
-      color: #607288;
-      height: 76%;
+      background: #5b5272;
+      border-color: #4a4260;
+      color: #dfd8ee;
+      height: 74%;
     }
 
     .mini-key.in-window-left {
-      background: rgba(56, 189, 248, 0.28);
-      border-color: var(--left-color);
-      color: #e0f6ff;
-      font-weight: 700;
+      background: linear-gradient(180deg, #ede9fe 0%, #ddd6fe 100%);
+      border-color: #a78bfa;
+      color: #5b21b6;
     }
 
     .mini-key.in-window-right {
-      background: rgba(52, 211, 153, 0.28);
-      border-color: var(--right-color);
-      color: #dcfce7;
-      font-weight: 700;
+      background: linear-gradient(180deg, #ffe4e6 0%, #fecdd3 100%);
+      border-color: #fb7185;
+      color: #be123c;
     }
 
-    /* Active 10-key playable piano */
+    /* Active 10 playable pastel keys */
     .active-keys {
       display: grid;
       grid-template-columns: repeat(10, 1fr);
-      gap: 6px;
+      gap: 7px;
     }
 
     .piano-key {
       position: relative;
-      height: 118px;
-      background: linear-gradient(180deg, #f8fbff 0%, #dce6f2 100%);
-      color: #0b1320;
-      border: 2px solid #9cb1c9;
-      border-radius: 6px 6px 12px 12px;
+      height: 124px;
+      background: linear-gradient(180deg, #ffffff 0%, #f8f4ff 100%);
+      color: var(--ink);
+      border: 1.5px solid #e5dcf7;
+      border-radius: 10px 10px 16px 16px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       align-items: center;
-      padding: 8px 3px 10px;
+      padding: 10px 4px 12px;
       cursor: pointer;
       user-select: none;
-      transition: transform 0.06s ease, box-shadow 0.08s ease, background 0.08s ease;
+      box-shadow: 0 6px 0 #e6def5, 0 10px 18px rgba(109, 89, 155, 0.08);
+      transition: transform 0.07s ease, box-shadow 0.08s ease, background 0.08s ease;
     }
 
     .piano-key.is-sharp {
-      background: linear-gradient(180deg, #1d2633 0%, #0d131c 100%);
-      color: #eef4fb;
-      border-color: #3b4c63;
+      background: linear-gradient(180deg, #5a4f73 0%, #3d3452 100%);
+      color: #fdf9ff;
+      border-color: #6f638d;
+      box-shadow: 0 6px 0 #2e2640, 0 10px 18px rgba(46, 38, 64, 0.2);
     }
 
     .piano-key.left-hand {
-      border-top: 5px solid var(--left-color);
+      border-top: 6px solid var(--lavender);
     }
 
     .piano-key.right-hand {
-      border-top: 5px solid var(--right-color);
+      border-top: 6px solid var(--peach);
     }
 
     .piano-key.pressed {
-      transform: translateY(4px);
-      background: linear-gradient(180deg, var(--green) 0%, #00b85c 100%);
-      color: #03150a;
-      border-color: var(--green);
-      box-shadow: 0 0 22px rgba(0, 255, 123, 0.55);
+      transform: translateY(5px);
+      background: linear-gradient(180deg, #a7f3d0 0%, #6ee7b7 100%);
+      color: #064e3b;
+      border-color: #34d399;
+      box-shadow: 0 1px 0 #34d399, 0 0 24px rgba(52, 211, 153, 0.45);
     }
 
     .finger-tag {
-      font-size: 0.68rem;
+      font-size: 0.7rem;
       font-weight: 800;
-      opacity: 0.75;
-      letter-spacing: 0.03em;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(167, 139, 250, 0.14);
+      color: #6d28d9;
+    }
+
+    .piano-key.right-hand .finger-tag {
+      background: rgba(251, 113, 133, 0.14);
+      color: #be123c;
+    }
+
+    .piano-key.is-sharp .finger-tag {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+    }
+
+    .piano-key.pressed .finger-tag {
+      background: rgba(255, 255, 255, 0.65);
+      color: #065f46;
     }
 
     .note-tag {
-      font-size: 0.95rem;
+      font-size: 1rem;
       font-weight: 900;
     }
 
-    .hint-text {
-      color: var(--muted);
+    .legend {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 14px;
       font-size: 0.82rem;
-      text-align: center;
-      margin-top: 10px;
-      line-height: 1.45;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid rgba(167, 139, 250, 0.18);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
     }
 
     @media (max-width: 700px) {
+      body {
+        gap: 12px;
+        padding: max(12px, env(safe-area-inset-top)) 10px max(20px, env(safe-area-inset-bottom));
+      }
+
       .stage {
         aspect-ratio: auto;
         height: 44dvh;
-        min-height: 260px;
+        min-height: 255px;
+        border-radius: 20px;
+      }
+
+      .card {
+        padding: 12px;
+        border-radius: 18px;
       }
 
       .active-keys {
-        gap: 3px;
+        gap: 4px;
       }
 
       .piano-key {
-        height: 96px;
-        padding: 6px 2px 8px;
+        height: 98px;
+        padding: 7px 2px 9px;
+        border-radius: 8px 8px 12px 12px;
       }
 
-      .finger-tag { font-size: 0.58rem; }
-      .note-tag { font-size: 0.78rem; }
+      .finger-tag { font-size: 0.56rem; padding: 1px 4px; }
+      .note-tag { font-size: 0.8rem; }
     }
   </style>
 </head>
 <body>
   <header>
-    <h1>AIR PIANO 10</h1>
-    <p>10 fingers = 10 keys. Curl/dip any finger down to play — slide the keyboard to any octave or scale.</p>
+    <span class="eyebrow">Pastel Air Synth • 10 Fingers, 10 Keys</span>
+    <h1>Air Piano 10</h1>
+    <p>Curl any finger in mid-air to play chords and melodies, and slide your 10-key window anywhere across the keyboard.</p>
   </header>
 
   <div class="stage">
     <video id="webcam" class="mirrored" autoplay playsinline webkit-playsinline muted></video>
     <canvas id="overlay"></canvas>
     <div id="placeholder" class="placeholder">
-      <strong style="color:#eef4fb;font-size:1.05rem;">Tap "Start Camera" to play in mid-air</strong>
-      <span>You can also tap any of the 10 keys below directly to test sounds &amp; ranges.</span>
+      <div class="placeholder-icon">🎹</div>
+      <strong>Tap "Start Camera" to play in mid-air</strong>
+      <span>You can also tap the pastel keys below right away to test sounds &amp; ranges.</span>
     </div>
     <div class="hud">
       <div id="statusPill" class="pill">Ready • Tap keys or Start Camera</div>
-      <div id="handsPill" class="pill">Hands: 0/2 • Active notes: 0</div>
+      <div id="handsPill" class="pill">Hands: 0/2 • Notes: 0</div>
     </div>
   </div>
 
-  <div class="controls">
+  <div class="card controls">
     <button id="startBtn" class="primary">Start Camera</button>
     <button id="flipBtn" disabled>Flip Camera</button>
     <button id="stopBtn" disabled>Stop</button>
     <select id="scaleSelect" aria-label="Scale">
       <option value="major">White Keys (C Major)</option>
       <option value="chromatic">Chromatic (With Sharps)</option>
-      <option value="pentatonic">C Pentatonic (Easy)</option>
+      <option value="pentatonic">C Pentatonic (Dreamy)</option>
       <option value="minor">A Natural Minor</option>
     </select>
     <select id="soundSelect" aria-label="Instrument">
       <option value="piano">Warm Piano</option>
-      <option value="ep">Electric Piano</option>
-      <option value="synth">Bright Synth</option>
+      <option value="ep">Lo-Fi Rhodes EP</option>
+      <option value="synth">Pastel Synth</option>
       <option value="organ">Soft Organ</option>
     </select>
   </div>
 
-  <div class="range-panel">
+  <div class="card">
     <div class="range-header">
-      <span class="range-title">Keyboard Section (click any key on the strip or slide to move)</span>
+      <span class="range-title">Keyboard Section — tap any key on the mini strip or slide to shift</span>
       <span id="rangeBadge" class="range-badge">C4 — E5</span>
     </div>
 
@@ -407,10 +548,10 @@
 
     <div id="activeKeys" class="active-keys"></div>
 
-    <p class="hint-text">
-      <strong style="color:var(--left-color)">Left Hand (L5→L1):</strong> Pinky, Ring, Middle, Index, Thumb &nbsp;|&nbsp;
-      <strong style="color:var(--right-color)">Right Hand (R1→R5):</strong> Thumb, Index, Middle, Ring, Pinky
-    </p>
+    <div class="legend">
+      <span class="legend-chip"><span class="dot" style="background:var(--lavender)"></span>Left Hand (L5 Pinky → L1 Thumb)</span>
+      <span class="legend-chip"><span class="dot" style="background:var(--peach)"></span>Right Hand (R1 Thumb → R5 Pinky)</span>
+    </div>
   </div>
 
   <script type="module">
@@ -420,19 +561,16 @@
       DrawingUtils
     } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/+esm";
 
-    // --- Musical Scales (MIDI notes from C2=36 to C7=96) ---
     const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
     const SCALE_INTERVALS = {
-      major: [0, 2, 4, 5, 7, 9, 11],       // White keys
+      major: [0, 2, 4, 5, 7, 9, 11],
       chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
-      pentatonic: [0, 2, 4, 7, 9],         // Always harmonious
-      minor: [0, 2, 3, 5, 7, 8, 10]        // Natural minor
+      pentatonic: [0, 2, 4, 7, 9],
+      minor: [0, 2, 3, 5, 7, 8, 10]
     };
 
     function midiToName(midi) {
-      const name = NOTE_NAMES[midi % 12];
-      const octave = Math.floor(midi / 12) - 1;
-      return `${name}${octave}`;
+      return `${NOTE_NAMES[midi % 12]}${Math.floor(midi / 12) - 1}`;
     }
 
     function midiToFreq(midi) {
@@ -448,21 +586,19 @@
       return notes;
     }
 
-    // 10 finger slots: Left Pinky..Thumb (0..4), Right Thumb..Pinky (5..9)
     const FINGER_SLOTS = [
-      { code: "L5", label: "L Pinky", hand: "Left", tip: 20, pip: 18, mcp: 17 },
-      { code: "L4", label: "L Ring", hand: "Left", tip: 16, pip: 14, mcp: 13 },
-      { code: "L3", label: "L Mid", hand: "Left", tip: 12, pip: 10, mcp: 9 },
-      { code: "L2", label: "L Index", hand: "Left", tip: 8, pip: 6, mcp: 5 },
-      { code: "L1", label: "L Thumb", hand: "Left", tip: 4, pip: 3, mcp: 2 },
-      { code: "R1", label: "R Thumb", hand: "Right", tip: 4, pip: 3, mcp: 2 },
-      { code: "R2", label: "R Index", hand: "Right", tip: 8, pip: 6, mcp: 5 },
-      { code: "R3", label: "R Mid", hand: "Right", tip: 12, pip: 10, mcp: 9 },
-      { code: "R4", label: "R Ring", hand: "Right", tip: 16, pip: 14, mcp: 13 },
-      { code: "R5", label: "R Pinky", hand: "Right", tip: 20, pip: 18, mcp: 17 }
+      { code: "L5", hand: "Left", tip: 20, pip: 18, mcp: 17 },
+      { code: "L4", hand: "Left", tip: 16, pip: 14, mcp: 13 },
+      { code: "L3", hand: "Left", tip: 12, pip: 10, mcp: 9 },
+      { code: "L2", hand: "Left", tip: 8, pip: 6, mcp: 5 },
+      { code: "L1", hand: "Left", tip: 4, pip: 3, mcp: 2 },
+      { code: "R1", hand: "Right", tip: 4, pip: 3, mcp: 2 },
+      { code: "R2", hand: "Right", tip: 8, pip: 6, mcp: 5 },
+      { code: "R3", hand: "Right", tip: 12, pip: 10, mcp: 9 },
+      { code: "R4", hand: "Right", tip: 16, pip: 14, mcp: 13 },
+      { code: "R5", hand: "Right", tip: 20, pip: 18, mcp: 17 }
     ];
 
-    // DOM Elements
     const video = document.getElementById("webcam");
     const canvas = document.getElementById("overlay");
     const ctx = canvas.getContext("2d");
@@ -484,15 +620,13 @@
     const octUpBtn = document.getElementById("octUpBtn");
 
     let notePool = buildNotePool("major");
-    let startIndex = notePool.indexOf(60); // Default to Middle C (C4)
+    let startIndex = notePool.indexOf(60);
     if (startIndex < 0) startIndex = 14;
 
     const pressedState = new Array(10).fill(false);
     const keyElements = [];
 
-    // --- Polyphonic Web Audio Synthesizer ---
     let audioCtx = null;
-
     function ensureAudio() {
       if (!audioCtx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -514,11 +648,10 @@
       master.connect(ac.destination);
 
       if (voice === "piano") {
-        // Warm acoustic-style piano with two harmonics + lowpass decay
         const filter = ac.createBiquadFilter();
         filter.type = "lowpass";
-        filter.frequency.setValueAtTime(Math.min(freq * 7, 5200), now);
-        filter.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.6, 320), now + 0.9);
+        filter.frequency.setValueAtTime(Math.min(freq * 7, 5000), now);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.5, 300), now + 0.95);
         filter.connect(master);
 
         const osc1 = ac.createOscillator();
@@ -529,20 +662,19 @@
         osc2.frequency.setValueAtTime(freq * 2, now);
 
         const g2 = ac.createGain();
-        g2.gain.setValueAtTime(0.28, now);
+        g2.gain.setValueAtTime(0.25, now);
         osc1.connect(filter);
         osc2.connect(g2).connect(filter);
 
         master.gain.setValueAtTime(0.001, now);
         master.gain.linearRampToValueAtTime(0.28, now + 0.012);
-        master.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+        master.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
 
         osc1.start(now);
         osc2.start(now);
-        osc1.stop(now + 1.2);
-        osc2.stop(now + 1.2);
+        osc1.stop(now + 1.25);
+        osc2.stop(now + 1.25);
       } else if (voice === "ep") {
-        // Rhodes-like bell tine
         const osc = ac.createOscillator();
         const mod = ac.createOscillator();
         const modGain = ac.createGain();
@@ -550,25 +682,25 @@
         osc.frequency.setValueAtTime(freq, now);
         mod.type = "sine";
         mod.frequency.setValueAtTime(freq * 4, now);
-        modGain.gain.setValueAtTime(freq * 0.4, now);
-        modGain.gain.exponentialRampToValueAtTime(1, now + 0.35);
+        modGain.gain.setValueAtTime(freq * 0.35, now);
+        modGain.gain.exponentialRampToValueAtTime(1, now + 0.4);
 
         mod.connect(modGain).connect(osc.frequency);
         osc.connect(master);
 
         master.gain.setValueAtTime(0.001, now);
         master.gain.linearRampToValueAtTime(0.25, now + 0.01);
-        master.gain.exponentialRampToValueAtTime(0.001, now + 1.3);
+        master.gain.exponentialRampToValueAtTime(0.001, now + 1.35);
 
         osc.start(now);
         mod.start(now);
-        osc.stop(now + 1.35);
-        mod.stop(now + 1.35);
+        osc.stop(now + 1.4);
+        mod.stop(now + 1.4);
       } else if (voice === "synth") {
         const filter = ac.createBiquadFilter();
         filter.type = "lowpass";
-        filter.frequency.setValueAtTime(2800, now);
-        filter.frequency.exponentialRampToValueAtTime(600, now + 0.5);
+        filter.frequency.setValueAtTime(2400, now);
+        filter.frequency.exponentialRampToValueAtTime(520, now + 0.55);
         filter.connect(master);
 
         const osc = ac.createOscillator();
@@ -577,26 +709,25 @@
         osc.connect(filter);
 
         master.gain.setValueAtTime(0.001, now);
-        master.gain.linearRampToValueAtTime(0.16, now + 0.015);
+        master.gain.linearRampToValueAtTime(0.15, now + 0.015);
         master.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
 
         osc.start(now);
         osc.stop(now + 0.7);
       } else {
-        // Soft organ
         [1, 2, 3].forEach((mult, idx) => {
           const osc = ac.createOscillator();
           const g = ac.createGain();
           osc.type = "sine";
           osc.frequency.setValueAtTime(freq * mult, now);
-          g.gain.setValueAtTime(idx === 0 ? 0.16 : 0.06, now);
+          g.gain.setValueAtTime(idx === 0 ? 0.16 : 0.055, now);
           osc.connect(g).connect(master);
           osc.start(now);
-          osc.stop(now + 0.75);
+          osc.stop(now + 0.8);
         });
         master.gain.setValueAtTime(0.001, now);
         master.gain.linearRampToValueAtTime(1, now + 0.02);
-        master.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+        master.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
       }
     }
 
@@ -616,7 +747,6 @@
       const activeNotes = getActiveNotes();
       rangeBadge.textContent = `${midiToName(activeNotes[0])} — ${midiToName(activeNotes[9])}`;
 
-      // Render full keyboard overview strip
       fullKeyboardEl.innerHTML = "";
       notePool.forEach((midi, idx) => {
         const name = midiToName(midi);
@@ -638,7 +768,6 @@
         fullKeyboardEl.appendChild(el);
       });
 
-      // Render active 10 playable keys
       activeKeysEl.innerHTML = "";
       keyElements.length = 0;
       activeNotes.forEach((midi, slotIdx) => {
@@ -694,7 +823,6 @@
       renderKeyboards();
     });
 
-    // Keyboard shortcuts on desktop: Left/Right arrows shift range
     window.addEventListener("keydown", (e) => {
       if (e.key === "ArrowLeft") shiftRange(e.shiftKey ? -octaveStep() : -1);
       if (e.key === "ArrowRight") shiftRange(e.shiftKey ? octaveStep() : 1);
@@ -718,16 +846,12 @@
       const wrist = lm[0];
       const tip = lm[slot.tip];
       const pip = lm[slot.pip];
-      const mcp = lm[slot.mcp];
 
       if (slot.tip === 4) {
-        // Thumb press: thumb tip tucks closer to pinky/ring base (landmark 17 or 13)
         const palmScale = dist(wrist, lm[9]) || 0.1;
-        const thumbToRingMcp = dist(tip, lm[13]);
-        return thumbToRingMcp / palmScale < 0.72;
+        return dist(tip, lm[13]) / palmScale < 0.72;
       }
 
-      // Finger press (curl/dip down): tip drops below PIP or curls close to wrist
       const curled = dist(wrist, tip) < dist(wrist, pip) * 1.08;
       const dipped = tip.y > pip.y - 0.008;
       return curled || dipped;
@@ -815,11 +939,10 @@
         const activeNotes = getActiveNotes();
         const nextPressed = new Array(10).fill(false);
 
-        // Assign left/right hand cleanly by screen X position (left side of screen = Left hand)
-        const handEntries = hands.map((lm, i) => {
-          const screenX = isMirrored ? 1 - lm[0].x : lm[0].x;
-          return { lm, screenX };
-        });
+        const handEntries = hands.map((lm) => ({
+          lm,
+          screenX: isMirrored ? 1 - lm[0].x : lm[0].x
+        }));
 
         let leftHand = null;
         let rightHand = null;
@@ -833,7 +956,6 @@
           else rightHand = handEntries[0].lm;
         }
 
-        // Draw landmarks
         ctx.save();
         if (isMirrored) {
           ctx.scale(-1, 1);
@@ -842,20 +964,19 @@
         const drawingUtils = new DrawingUtils(ctx);
         if (leftHand) {
           drawingUtils.drawConnectors(leftHand, HandLandmarker.HAND_CONNECTIONS, {
-            color: "#38bdf8",
-            lineWidth: 2.5
+            color: "#a78bfa",
+            lineWidth: 3
           });
         }
         if (rightHand) {
           drawingUtils.drawConnectors(rightHand, HandLandmarker.HAND_CONNECTIONS, {
-            color: "#34d399",
-            lineWidth: 2.5
+            color: "#fb7185",
+            lineWidth: 3
           });
         }
         ctx.restore();
 
-        // Evaluate all 10 finger slots and draw fingertip note badges
-        ctx.font = "bold 13px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.font = "800 13px Nunito, -apple-system, sans-serif";
         ctx.textAlign = "center";
 
         FINGER_SLOTS.forEach((slot, slotIdx) => {
@@ -871,18 +992,22 @@
           const noteLabel = midiToName(activeNotes[slotIdx]);
 
           ctx.beginPath();
-          ctx.arc(x, y, pressed ? 11 : 7, 0, Math.PI * 2);
-          ctx.fillStyle = pressed ? "#00ff7b" : (slot.hand === "Left" ? "#38bdf8" : "#34d399");
+          ctx.arc(x, y, pressed ? 12 : 8, 0, Math.PI * 2);
+          ctx.fillStyle = pressed ? "#34d399" : (slot.hand === "Left" ? "#a78bfa" : "#fb7185");
           ctx.fill();
-          ctx.strokeStyle = "#051018";
-          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2.5;
           ctx.stroke();
 
-          ctx.fillStyle = pressed ? "#00ff7b" : "#eef4fb";
-          ctx.fillText(noteLabel, x, y - 14);
+          ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+          ctx.beginPath();
+          ctx.roundRect(x - 19, y - 30, 38, 18, 9);
+          ctx.fill();
+
+          ctx.fillStyle = pressed ? "#047857" : "#352f44";
+          ctx.fillText(noteLabel, x, y - 16);
         });
 
-        // Trigger newly pressed notes & update piano UI
         let activeCount = 0;
         for (let i = 0; i < 10; i++) {
           if (nextPressed[i]) activeCount++;
@@ -896,7 +1021,7 @@
           }
         }
 
-        handsPill.textContent = `Hands: ${hands.length}/2 • Active notes: ${activeCount}`;
+        handsPill.textContent = `Hands: ${hands.length}/2 • Notes: ${activeCount}`;
       }
 
       rafId = requestAnimationFrame(detectLoop);
@@ -938,6 +1063,7 @@
       pressedState.fill(false);
       keyElements.forEach((el) => el.classList.remove("pressed"));
       statusPill.textContent = "Stopped";
+      statusPill.classList.remove("ready");
     });
   </script>
 </body>
