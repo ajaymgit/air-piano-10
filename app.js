@@ -89,13 +89,13 @@ function setTriggerMode(mode) {
   modeFoldBtn.classList.toggle("active", mode === "fold");
   modeSubtitle.textContent =
     mode === "raise"
-      ? "Relaxed hands at rest — lightly lift any finger to play"
-      : "Relaxed hands at rest — lightly tap/dip any finger down to play";
+      ? "Palms facing camera (curled) — raise any finger to play"
+      : "Palms facing camera (open) — lightly bend any finger toward camera to play";
   if (running) {
     statusText.textContent = mode === "raise" ? "Live • Raise to play" : "Live • Fold to play";
   }
   pressedState.fill(false);
-  fingerBaseline.fill(null);
+  confirmFrames.fill(0);
 }
 
 modeRaiseBtn.addEventListener("click", () => setTriggerMode("raise"));
@@ -497,39 +497,50 @@ stopSongBtn.addEventListener("click", stopSong);
 let handLandmarker = null, stream = null, rafId = null;
 let facingMode = "user", lastVideoTime = -1;
 
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function dist2D(a, b) {
+  const aspect = (canvas.width && canvas.height) ? canvas.width / canvas.height : 1.6;
+  return Math.hypot((a.x - b.x) * aspect, a.y - b.y);
+}
 
-// Auto-adapting per-finger resting baseline (works with light piano taps, no full curl needed!)
-const fingerBaseline = new Array(10).fill(null);
+// 2-frame debounce counters so single-frame landmark jitter never fires false notes
+const confirmFrames = new Array(10).fill(0);
 
 function isFingerActive(lm, slotIdx, slot, wasActive) {
-  const palmScale = dist(lm[0], lm[9]) || 0.1;
-  // Fingertip Y relative to its own knuckle (MCP) — immune to moving the whole hand
-  const relY = (lm[slot.tip].y - lm[slot.mcp].y) / palmScale;
+  // Built specifically for palms facing directly toward the camera:
+  // Zero drift, immune to moving the hand, works with a light bend (no full curl!).
+  let rawActive = false;
 
-  if (fingerBaseline[slotIdx] === null) {
-    fingerBaseline[slotIdx] = relY;
-    return false;
-  }
+  if (slot.tip === 4) {
+    // Thumb ratio relative to pinky knuckle (17) vs thumb knuckle (2):
+    // Open palm facing camera: ~1.20 - 1.45 | Light inward bend: < 1.02
+    const mcpToPinky = dist2D(lm[2], lm[17]) || 0.05;
+    const thumbRatio = dist2D(lm[4], lm[17]) / mcpToPinky;
 
-  const delta = relY - fingerBaseline[slotIdx]; // + = light dip down, - = light lift up
-  const onThresh = slot.tip === 4 ? 0.10 : 0.11;
-  const offThresh = slot.tip === 4 ? 0.04 : 0.05;
-
-  let active;
-  if (triggerMode === "fold") {
-    // Light downward tap (no full curl required!)
-    active = wasActive ? delta > offThresh : delta > onThresh;
+    if (triggerMode === "fold") {
+      rawActive = wasActive ? thumbRatio < 1.12 : thumbRatio < 1.02;
+    } else {
+      rawActive = wasActive ? thumbRatio > 1.12 : thumbRatio > 1.22;
+    }
   } else {
-    // Light upward lift (no full fist required!)
-    active = wasActive ? -delta > offThresh : -delta > onThresh;
+    // 4 fingers: MCP->TIP / MCP->PIP ratio (straight = ~1.85-2.05, light bend toward camera < 1.58)
+    const mcpToPip = dist2D(lm[slot.mcp], lm[slot.pip]) || 0.03;
+    const ext = dist2D(lm[slot.mcp], lm[slot.tip]) / mcpToPip;
+
+    if (triggerMode === "fold") {
+      rawActive = wasActive ? ext < 1.68 : ext < 1.56;
+    } else {
+      const pointingUp = lm[slot.tip].y < lm[slot.pip].y;
+      rawActive = wasActive ? (ext > 1.60 && pointingUp) : (ext > 1.74 && pointingUp);
+    }
   }
 
-  // Smoothly adapt resting baseline when not pressed so resting fingers/thumbs never stick green
-  if (!active) {
-    fingerBaseline[slotIdx] = fingerBaseline[slotIdx] * 0.88 + relY * 0.12;
+  if (rawActive) {
+    confirmFrames[slotIdx] = Math.min(confirmFrames[slotIdx] + 1, 5);
+  } else {
+    confirmFrames[slotIdx] = 0;
   }
-  return active;
+
+  return wasActive ? rawActive : confirmFrames[slotIdx] >= 2;
 }
 
 async function initModel() {
@@ -624,7 +635,7 @@ function detectLoop() {
     FINGER_SLOTS.forEach((slot, slotIdx) => {
       const lm = slot.hand === "Left" ? leftHand : rightHand;
       if (!lm) {
-        fingerBaseline[slotIdx] = null;
+        confirmFrames[slotIdx] = 0;
         return;
       }
       const active = isFingerActive(lm, slotIdx, slot, pressedState[slotIdx]);
@@ -680,7 +691,7 @@ stopBtn.addEventListener("click", () => {
   stopStream(); ctx.clearRect(0, 0, canvas.width, canvas.height);
   placeholder.style.display = "flex";
   startBtn.disabled = false; stopBtn.disabled = true; flipBtn.disabled = true;
-  pressedState.fill(false); fingerBaseline.fill(null); keyElements.forEach((el) => el.classList.remove("pressed"));
+  pressedState.fill(false); confirmFrames.fill(0); keyElements.forEach((el) => el.classList.remove("pressed"));
   statusLed.classList.remove("live");
   statusText.textContent = "Camera idle"; handsText.textContent = "0/2 hands";
 });
