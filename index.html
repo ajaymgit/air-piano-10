@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Air Piano 10" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="stylesheet" href="./styles.css?v=2.3" />
+  <link rel="stylesheet" href="./styles.css?v=3.0" />
   <title>Air Piano 10 — Pastel Gesture Synth</title>
 </head>
 <body>
@@ -17,7 +17,7 @@
       <div class="brand">
         <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
         <div class="brand-text">
-          <h1 style="display:flex;align-items:center;gap:7px;">Air Piano 10 <span class="mono" style="font-size:0.68rem;padding:2px 7px;border-radius:6px;background:var(--mint-bg);color:#265944;border:1px solid #b7dccb;">v2.3</span></h1>
+          <h1 style="display:flex;align-items:center;gap:7px;">Air Piano 10 <span class="mono" style="font-size:0.68rem;padding:2px 7px;border-radius:6px;background:var(--mint-bg);color:#265944;border:1px solid #b7dccb;">v3.0</span></h1>
           <p id="modeSubtitle">Palms facing camera (curled) — raise any finger to play</p>
         </div>
       </div>
@@ -28,11 +28,13 @@
           <button id="modeFoldBtn" type="button">Fold to Play</button>
         </div>
 
-        <select id="soundSelect" aria-label="Instrument">
-          <option value="piano">Warm Piano</option>
-          <option value="ep">Rhodes EP</option>
-          <option value="synth">Soft Synth</option>
-          <option value="musicbox">Music Box</option>
+        <select id="soundSelect" aria-label="Synth Patch">
+          <option value="piano">Warm Grand</option>
+          <option value="ep">Lo-Fi Rhodes</option>
+          <option value="pad">Analog Pad</option>
+          <option value="pluck">Cyber Pluck</option>
+          <option value="bell">Dreamy Bell</option>
+          <option value="bass">808 Sub Bass</option>
         </select>
 
         <select id="scaleSelect" aria-label="Scale">
@@ -96,6 +98,28 @@
       </aside>
     </div>
 
+    <section class="panel synth-rack">
+      <div class="scope-box">
+        <canvas id="scopeCanvas"></canvas>
+        <span class="scope-tag" id="filterReadout">OSC • AIR FILTER 4.2 kHz</span>
+      </div>
+      <div class="fx-grid">
+        <button id="airFilterBtn" class="accent-mint" type="button" title="Move hands up/down to sweep filter brightness">Air Filter: ON</button>
+        <div class="fx-knob">
+          <div class="fx-knob-head"><span>Reverb</span><span class="mono" id="reverbVal">28%</span></div>
+          <input id="reverbSlider" type="range" min="0" max="0.85" step="0.01" value="0.28" />
+        </div>
+        <div class="fx-knob">
+          <div class="fx-knob-head"><span>Echo</span><span class="mono" id="delayVal">16%</span></div>
+          <input id="delaySlider" type="range" min="0" max="0.65" step="0.01" value="0.16" />
+        </div>
+        <div class="fx-knob">
+          <div class="fx-knob-head"><span>Release</span><span class="mono" id="releaseVal">0.65s</span></div>
+          <input id="releaseSlider" type="range" min="0.12" max="2.0" step="0.05" value="0.65" />
+        </div>
+      </div>
+    </section>
+
     <section class="panel piano-deck">
       <div class="deck-top">
         <span class="section-label">10-Key Keyboard Window</span>
@@ -128,6 +152,6 @@
     </section>
   </div>
 
-  <script type="module" src="./app.js?v=2.3"></script>
+  <script type="module" src="./app.js?v=3.0"></script>
 </body>
 </html>

@@ -3,7 +3,8 @@ import {
   HandLandmarker,
   DrawingUtils
 } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/+esm";
-import { SONGS } from "./songs.js";
+import { SONGS } from "./songs.js?v=3.0";
+import { GestureSynth } from "./synth.js?v=3.0";
 
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const SCALE_INTERVALS = {
@@ -14,7 +15,6 @@ const SCALE_INTERVALS = {
 };
 
 const midiToName = (m) => `${NOTE_NAMES[m % 12]}${Math.floor(m / 12) - 1}`;
-const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
 function buildNotePool(scaleKey) {
   const allowed = new Set(SCALE_INTERVALS[scaleKey]);
@@ -75,6 +75,18 @@ const highwayCanvas = document.getElementById("highwayCanvas");
 const hCtx = highwayCanvas.getContext("2d");
 const feedbackToast = document.getElementById("feedbackToast");
 
+const scopeCanvas = document.getElementById("scopeCanvas");
+const filterReadout = document.getElementById("filterReadout");
+const airFilterBtn = document.getElementById("airFilterBtn");
+const reverbSlider = document.getElementById("reverbSlider");
+const reverbVal = document.getElementById("reverbVal");
+const delaySlider = document.getElementById("delaySlider");
+const delayVal = document.getElementById("delayVal");
+const releaseSlider = document.getElementById("releaseSlider");
+const releaseVal = document.getElementById("releaseVal");
+
+const synth = new GestureSynth();
+
 let triggerMode = "raise";
 let notePool = buildNotePool("major");
 let startIndex = Math.max(0, notePool.indexOf(60));
@@ -97,106 +109,57 @@ function setTriggerMode(mode) {
   }
   pressedState.fill(false);
   confirmFrames.fill(0);
+  synth.releaseAll();
 }
 
 modeRaiseBtn.addEventListener("click", () => setTriggerMode("raise"));
 modeFoldBtn.addEventListener("click", () => setTriggerMode("fold"));
 
-let audioCtx = null;
 function ensureAudio() {
-  if (!audioCtx) {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    audioCtx = new AudioCtx();
-  }
-  if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
-  return audioCtx;
+  return synth.ensure();
 }
 
-function playNote(midi) {
-  const ac = ensureAudio();
-  const now = ac.currentTime;
-  const freq = midiToFreq(midi);
-  const voice = soundSelect.value;
-
-  const master = ac.createGain();
-  master.connect(ac.destination);
-
-  if (voice === "piano") {
-    const filter = ac.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(Math.min(freq * 6.5, 4800), now);
-    filter.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.4, 280), now + 0.9);
-    filter.connect(master);
-
-    const o1 = ac.createOscillator();
-    const o2 = ac.createOscillator();
-    o1.type = "triangle"; o2.type = "sine";
-    o1.frequency.setValueAtTime(freq, now);
-    o2.frequency.setValueAtTime(freq * 2, now);
-
-    const g2 = ac.createGain();
-    g2.gain.setValueAtTime(0.24, now);
-    o1.connect(filter);
-    o2.connect(g2).connect(filter);
-
-    master.gain.setValueAtTime(0.001, now);
-    master.gain.linearRampToValueAtTime(0.26, now + 0.01);
-    master.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
-
-    o1.start(now); o2.start(now);
-    o1.stop(now + 1.2); o2.stop(now + 1.2);
-  } else if (voice === "ep") {
-    const o = ac.createOscillator();
-    const mod = ac.createOscillator();
-    const mg = ac.createGain();
-    o.type = "sine"; o.frequency.setValueAtTime(freq, now);
-    mod.type = "sine"; mod.frequency.setValueAtTime(freq * 4, now);
-    mg.gain.setValueAtTime(freq * 0.32, now);
-    mg.gain.exponentialRampToValueAtTime(1, now + 0.38);
-    mod.connect(mg).connect(o.frequency);
-    o.connect(master);
-
-    master.gain.setValueAtTime(0.001, now);
-    master.gain.linearRampToValueAtTime(0.24, now + 0.01);
-    master.gain.exponentialRampToValueAtTime(0.001, now + 1.3);
-
-    o.start(now); mod.start(now);
-    o.stop(now + 1.35); mod.stop(now + 1.35);
-  } else if (voice === "synth") {
-    const filter = ac.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(2200, now);
-    filter.frequency.exponentialRampToValueAtTime(480, now + 0.5);
-    filter.connect(master);
-
-    const o = ac.createOscillator();
-    o.type = "sawtooth"; o.frequency.setValueAtTime(freq, now);
-    o.connect(filter);
-
-    master.gain.setValueAtTime(0.001, now);
-    master.gain.linearRampToValueAtTime(0.14, now + 0.015);
-    master.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
-
-    o.start(now); o.stop(now + 0.65);
-  } else {
-    const o = ac.createOscillator();
-    const o2 = ac.createOscillator();
-    const g2 = ac.createGain();
-    o.type = "sine"; o.frequency.setValueAtTime(freq, now);
-    o2.type = "sine"; o2.frequency.setValueAtTime(freq * 3, now);
-    g2.gain.setValueAtTime(0.12, now);
-    g2.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-    o.connect(master);
-    o2.connect(g2).connect(master);
-
-    master.gain.setValueAtTime(0.001, now);
-    master.gain.linearRampToValueAtTime(0.24, now + 0.005);
-    master.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
-
-    o.start(now); o2.start(now);
-    o.stop(now + 1.45); o2.stop(now + 1.45);
-  }
+function playNote(midi, slotKey = null, sustain = false) {
+  synth.noteOn(slotKey ?? `oneshot_${midi}_${Math.random()}`, midi, sustain);
 }
+
+soundSelect.addEventListener("change", () => {
+  synth.setPatch(soundSelect.value);
+});
+
+airFilterBtn.addEventListener("click", () => {
+  synth.airFilterEnabled = !synth.airFilterEnabled;
+  airFilterBtn.textContent = synth.airFilterEnabled ? "Air Filter: ON" : "Air Filter: OFF";
+  airFilterBtn.classList.toggle("accent-mint", synth.airFilterEnabled);
+  if (!synth.airFilterEnabled) {
+    synth.setBaseCutoff(4800);
+    filterReadout.textContent = "OSC • FILTER FIXED 4.8 kHz";
+  }
+});
+
+reverbSlider.addEventListener("input", () => {
+  const v = Number(reverbSlider.value);
+  synth.setReverb(v);
+  reverbVal.textContent = `${Math.round(v * 100)}%`;
+});
+
+delaySlider.addEventListener("input", () => {
+  const v = Number(delaySlider.value);
+  synth.setDelay(v);
+  delayVal.textContent = `${Math.round(v * 100)}%`;
+});
+
+releaseSlider.addEventListener("input", () => {
+  const v = Number(releaseSlider.value);
+  synth.setRelease(v);
+  releaseVal.textContent = `${v.toFixed(2)}s`;
+});
+
+function scopeLoop() {
+  synth.drawWaveform(scopeCanvas);
+  requestAnimationFrame(scopeLoop);
+}
+scopeLoop();
 
 const getActiveNotes = () => notePool.slice(startIndex, startIndex + 10);
 const clampStartIndex = (idx) => Math.max(0, Math.min(notePool.length - 10, idx));
@@ -240,9 +203,12 @@ function renderKeyboards() {
 
     key.addEventListener("pointerdown", () => {
       key.classList.add("pressed");
-      handleSlotTrigger(slotIdx);
+      handleSlotTrigger(slotIdx, true);
     });
-    const up = () => key.classList.remove("pressed");
+    const up = () => {
+      key.classList.remove("pressed");
+      synth.noteOff(`slot_${slotIdx}`);
+    };
     key.addEventListener("pointerup", up);
     key.addEventListener("pointerleave", up);
 
@@ -374,9 +340,9 @@ function stopSong() {
   keyElements.forEach((el) => el.classList.remove("target-hint"));
 }
 
-function handleSlotTrigger(slotIdx) {
+function handleSlotTrigger(slotIdx, sustain = true) {
   const activeNotes = getActiveNotes();
-  playNote(activeNotes[slotIdx]);
+  playNote(activeNotes[slotIdx], `slot_${slotIdx}`, sustain);
   if (navigator.vibrate) navigator.vibrate(20);
 
   if (songMode === "game") {
@@ -504,13 +470,9 @@ function dist2D(a, b) {
 }
 
 function isFingerActive(lm, slotIdx, slot, wasActive) {
-  // Built specifically for palms facing directly toward the camera:
-  // Zero drift, immune to moving the hand, works with a light bend (no full curl!).
   let rawActive = false;
 
   if (slot.tip === 4) {
-    // Thumb ratio relative to pinky knuckle (17) vs thumb knuckle (2):
-    // Open palm facing camera: ~1.20 - 1.45 | Light inward bend: < 1.02
     const mcpToPinky = dist2D(lm[2], lm[17]) || 0.05;
     const thumbRatio = dist2D(lm[4], lm[17]) / mcpToPinky;
 
@@ -520,14 +482,12 @@ function isFingerActive(lm, slotIdx, slot, wasActive) {
       rawActive = wasActive ? thumbRatio > 1.06 : thumbRatio > 1.14;
     }
   } else {
-    // 4 fingers: MCP->TIP / MCP->PIP ratio (straight = ~1.85-2.05, light bend toward camera < 1.58)
     const mcpToPip = dist2D(lm[slot.mcp], lm[slot.pip]) || 0.03;
     const ext = dist2D(lm[slot.mcp], lm[slot.tip]) / mcpToPip;
 
     if (triggerMode === "fold") {
       rawActive = wasActive ? ext < 1.48 : ext < 1.38;
     } else {
-      // Effortless raise from a curled palm (works cleanly even for ring & pinky!)
       const wristToPip = dist2D(lm[0], lm[slot.pip]) || 0.05;
       const wristRatio = dist2D(lm[0], lm[slot.tip]) / wristToPip;
       const abovePip = lm[slot.tip].y < lm[slot.pip].y - 0.005;
@@ -658,8 +618,18 @@ function detectLoop() {
       ctx.fillText(noteLabel, x, y - 15);
     });
 
+    // Air Filter: hand height modulates filter brightness in real time
+    if (hands.length > 0 && synth.airFilterEnabled) {
+      const avgY = hands.reduce((sum, lm) => sum + lm[0].y, 0) / hands.length;
+      const normHeight = Math.max(0, Math.min(1, 1 - (avgY - 0.15) / 0.72));
+      synth.modulateFilterByHeight(normHeight);
+      const hz = Math.round(380 * Math.pow(24, normHeight));
+      filterReadout.textContent = `OSC • AIR FILTER ${hz >= 1000 ? (hz / 1000).toFixed(1) + " kHz" : hz + " Hz"}`;
+    }
+
     for (let i = 0; i < 10; i++) {
-      if (nextPressed[i] && !pressedState[i]) handleSlotTrigger(i);
+      if (nextPressed[i] && !pressedState[i]) handleSlotTrigger(i, true);
+      if (!nextPressed[i] && pressedState[i]) synth.noteOff(`slot_${i}`);
       pressedState[i] = nextPressed[i];
       if (keyElements[i]) keyElements[i].classList.toggle("pressed", nextPressed[i]);
     }
@@ -691,7 +661,8 @@ stopBtn.addEventListener("click", () => {
   stopStream(); ctx.clearRect(0, 0, canvas.width, canvas.height);
   placeholder.style.display = "flex";
   startBtn.disabled = false; stopBtn.disabled = true; flipBtn.disabled = true;
-  pressedState.fill(false); confirmFrames.fill(0); keyElements.forEach((el) => el.classList.remove("pressed"));
+  pressedState.fill(false); confirmFrames.fill(0); synth.releaseAll();
+  keyElements.forEach((el) => el.classList.remove("pressed"));
   statusLed.classList.remove("live");
   statusText.textContent = "Camera idle"; handsText.textContent = "0/2 hands";
 });
