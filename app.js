@@ -499,7 +499,7 @@ let facingMode = "user", lastVideoTime = -1;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const dist3D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
 
-function isThumbOpen(lm, worldLm, wasOpen) {
+function isThumbTriggered(lm, worldLm, wasActive) {
   // Prefer true 3D metric worldLandmarks (immune to 16:9 aspect ratio distortion)
   const pts = worldLm || lm;
   const d = worldLm ? dist3D : (a, b) => {
@@ -507,23 +507,29 @@ function isThumbOpen(lm, worldLm, wasOpen) {
     return Math.hypot((a.x - b.x) * aspect, a.y - b.y);
   };
 
+  // Ratio of thumb-tip->pinky-MCP vs thumb-MCP->pinky-MCP:
+  //   < 0.86 : thumb clearly folded inward across palm
+  //   0.86..1.16 : relaxed/neutral deadzone (silent in BOTH modes)
+  //   > 1.18 : thumb clearly extended outward/upward
+  const mcpToPinky = d(pts[2], pts[17]) || 0.06;
+  const ratio = d(pts[4], pts[17]) / mcpToPinky;
   const palm = d(pts[0], pts[9]) || 0.08;
-  const tipToPinky = d(pts[4], pts[17]);
-  const ipToPinky = d(pts[3], pts[17]);
   const tipToIndex = d(pts[4], pts[5]) / palm;
 
-  // Hysteresis: open thumb extends past its IP joint away from pinky base & clear of index base
-  if (wasOpen) {
-    return tipToPinky > ipToPinky * 0.98 && tipToIndex > 0.38;
+  if (triggerMode === "fold") {
+    // Open hand at rest -> only trigger when thumb genuinely folds across palm
+    return wasActive ? ratio < 0.92 : ratio < 0.85;
+  } else {
+    // Curled fist at rest -> only trigger when thumb clearly extends outward
+    return wasActive
+      ? (ratio > 1.12 && tipToIndex > 0.40)
+      : (ratio > 1.18 && tipToIndex > 0.46);
   }
-  return tipToPinky > ipToPinky * 1.05 && tipToIndex > 0.46;
 }
 
 function isFingerActive(lm, worldLm, slot, wasActive) {
   if (slot.tip === 4) {
-    const wasOpen = triggerMode === "raise" ? wasActive : !wasActive;
-    const open = isThumbOpen(lm, worldLm, wasOpen);
-    return triggerMode === "raise" ? open : !open;
+    return isThumbTriggered(lm, worldLm, wasActive);
   }
 
   const wrist = lm[0], tip = lm[slot.tip], pip = lm[slot.pip];
