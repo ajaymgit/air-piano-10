@@ -89,12 +89,13 @@ function setTriggerMode(mode) {
   modeFoldBtn.classList.toggle("active", mode === "fold");
   modeSubtitle.textContent =
     mode === "raise"
-      ? "Curled hands at rest — raise any finger to play"
-      : "Open hands at rest — fold any finger down to play";
+      ? "Relaxed hands at rest — lightly lift any finger to play"
+      : "Relaxed hands at rest — lightly tap/dip any finger down to play";
   if (running) {
     statusText.textContent = mode === "raise" ? "Live • Raise to play" : "Live • Fold to play";
   }
   pressedState.fill(false);
+  fingerBaseline.fill(null);
 }
 
 modeRaiseBtn.addEventListener("click", () => setTriggerMode("raise"));
@@ -497,47 +498,38 @@ let handLandmarker = null, stream = null, rafId = null;
 let facingMode = "user", lastVideoTime = -1;
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const dist3D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
 
-function isThumbTriggered(lm, worldLm, wasActive) {
-  // Prefer true 3D metric worldLandmarks (immune to 16:9 aspect ratio distortion)
-  const pts = worldLm || lm;
-  const d = worldLm ? dist3D : (a, b) => {
-    const aspect = (canvas.width && canvas.height) ? canvas.width / canvas.height : 1.6;
-    return Math.hypot((a.x - b.x) * aspect, a.y - b.y);
-  };
+// Auto-adapting per-finger resting baseline (works with light piano taps, no full curl needed!)
+const fingerBaseline = new Array(10).fill(null);
 
-  // Ratio of thumb-tip->pinky-MCP vs thumb-MCP->pinky-MCP:
-  //   < 0.86 : thumb clearly folded inward across palm
-  //   0.86..1.16 : relaxed/neutral deadzone (silent in BOTH modes)
-  //   > 1.18 : thumb clearly extended outward/upward
-  const mcpToPinky = d(pts[2], pts[17]) || 0.06;
-  const ratio = d(pts[4], pts[17]) / mcpToPinky;
-  const palm = d(pts[0], pts[9]) || 0.08;
-  const tipToIndex = d(pts[4], pts[5]) / palm;
+function isFingerActive(lm, slotIdx, slot, wasActive) {
+  const palmScale = dist(lm[0], lm[9]) || 0.1;
+  // Fingertip Y relative to its own knuckle (MCP) — immune to moving the whole hand
+  const relY = (lm[slot.tip].y - lm[slot.mcp].y) / palmScale;
 
+  if (fingerBaseline[slotIdx] === null) {
+    fingerBaseline[slotIdx] = relY;
+    return false;
+  }
+
+  const delta = relY - fingerBaseline[slotIdx]; // + = light dip down, - = light lift up
+  const onThresh = slot.tip === 4 ? 0.10 : 0.11;
+  const offThresh = slot.tip === 4 ? 0.04 : 0.05;
+
+  let active;
   if (triggerMode === "fold") {
-    // Open hand at rest -> only trigger when thumb genuinely folds across palm
-    return wasActive ? ratio < 0.92 : ratio < 0.85;
+    // Light downward tap (no full curl required!)
+    active = wasActive ? delta > offThresh : delta > onThresh;
   } else {
-    // Curled fist at rest -> only trigger when thumb clearly extends outward
-    return wasActive
-      ? (ratio > 1.12 && tipToIndex > 0.40)
-      : (ratio > 1.18 && tipToIndex > 0.46);
-  }
-}
-
-function isFingerActive(lm, worldLm, slot, wasActive) {
-  if (slot.tip === 4) {
-    return isThumbTriggered(lm, worldLm, wasActive);
+    // Light upward lift (no full fist required!)
+    active = wasActive ? -delta > offThresh : -delta > onThresh;
   }
 
-  const wrist = lm[0], tip = lm[slot.tip], pip = lm[slot.pip];
-  if (triggerMode === "raise") {
-    return dist(wrist, tip) > dist(wrist, pip) * 1.15 && tip.y < pip.y - 0.01;
-  } else {
-    return dist(wrist, tip) < dist(wrist, pip) * 1.06 || tip.y > pip.y - 0.005;
+  // Smoothly adapt resting baseline when not pressed so resting fingers/thumbs never stick green
+  if (!active) {
+    fingerBaseline[slotIdx] = fingerBaseline[slotIdx] * 0.88 + relY * 0.12;
   }
+  return active;
 }
 
 async function initModel() {
@@ -631,9 +623,11 @@ function detectLoop() {
 
     FINGER_SLOTS.forEach((slot, slotIdx) => {
       const lm = slot.hand === "Left" ? leftHand : rightHand;
-      const worldLm = slot.hand === "Left" ? leftWorld : rightWorld;
-      if (!lm) return;
-      const active = isFingerActive(lm, worldLm, slot, pressedState[slotIdx]);
+      if (!lm) {
+        fingerBaseline[slotIdx] = null;
+        return;
+      }
+      const active = isFingerActive(lm, slotIdx, slot, pressedState[slotIdx]);
       nextPressed[slotIdx] = active;
 
       const tip = lm[slot.tip];
@@ -686,7 +680,7 @@ stopBtn.addEventListener("click", () => {
   stopStream(); ctx.clearRect(0, 0, canvas.width, canvas.height);
   placeholder.style.display = "flex";
   startBtn.disabled = false; stopBtn.disabled = true; flipBtn.disabled = true;
-  pressedState.fill(false); keyElements.forEach((el) => el.classList.remove("pressed"));
+  pressedState.fill(false); fingerBaseline.fill(null); keyElements.forEach((el) => el.classList.remove("pressed"));
   statusLed.classList.remove("live");
   statusText.textContent = "Camera idle"; handsText.textContent = "0/2 hands";
 });
