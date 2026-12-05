@@ -498,23 +498,44 @@ let facingMode = "user", lastVideoTime = -1;
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-function isFingerActive(lm, slot) {
+function angleDeg(a, b, c) {
+  const v1x = a.x - b.x, v1y = a.y - b.y;
+  const v2x = c.x - b.x, v2y = c.y - b.y;
+  const m1 = Math.hypot(v1x, v1y) || 1e-6;
+  const m2 = Math.hypot(v2x, v2y) || 1e-6;
+  const cos = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (m1 * m2)));
+  return (Math.acos(cos) * 180) / Math.PI;
+}
+
+function isFingerActive(lm, slot, wasActive) {
   const wrist = lm[0], tip = lm[slot.tip], pip = lm[slot.pip];
   const palmScale = dist(wrist, lm[9]) || 0.1;
 
-  if (triggerMode === "raise") {
-    if (slot.tip === 4) {
-      const extendedOutward = dist(tip, lm[17]) > dist(pip, lm[17]) * 1.14;
-      const clearOfIndex = dist(tip, lm[5]) / palmScale > 0.56;
-      return extendedOutward && clearOfIndex;
+  if (slot.tip === 4) {
+    // Joint bend angle at thumb IP (180 = straight, <140 = bent)
+    // plus normalized separation from index knuckle (5) and middle knuckle (9)
+    const bend = angleDeg(lm[2], lm[3], lm[4]);
+    const spreadIndex = dist(tip, lm[5]) / palmScale;
+    const spreadMid = dist(tip, lm[9]) / palmScale;
+
+    if (triggerMode === "raise") {
+      // Curled fist at rest -> require straight + wide thumb to trigger (with hysteresis)
+      if (wasActive) {
+        return bend > 142 && spreadIndex > 0.46 && spreadMid > 0.62;
+      }
+      return bend > 154 && spreadIndex > 0.56 && spreadMid > 0.74;
+    } else {
+      // Open hand at rest -> require clear inward tuck/bend to trigger (with hysteresis)
+      if (wasActive) {
+        return spreadMid < 0.60 || (bend < 144 && spreadIndex < 0.46);
+      }
+      return spreadMid < 0.50 || (bend < 134 && spreadIndex < 0.38);
     }
+  }
+
+  if (triggerMode === "raise") {
     return dist(wrist, tip) > dist(wrist, pip) * 1.15 && tip.y < pip.y - 0.01;
   } else {
-    if (slot.tip === 4) {
-      const tuckedAcrossPalm = dist(tip, lm[17]) < dist(pip, lm[17]) * 0.94;
-      const pinchedToIndex = dist(tip, lm[5]) / palmScale < 0.34;
-      return tuckedAcrossPalm || pinchedToIndex;
-    }
     return dist(wrist, tip) < dist(wrist, pip) * 1.06 || tip.y > pip.y - 0.005;
   }
 }
@@ -604,7 +625,7 @@ function detectLoop() {
     FINGER_SLOTS.forEach((slot, slotIdx) => {
       const lm = slot.hand === "Left" ? leftHand : rightHand;
       if (!lm) return;
-      const active = isFingerActive(lm, slot);
+      const active = isFingerActive(lm, slot, pressedState[slotIdx]);
       nextPressed[slotIdx] = active;
 
       const tip = lm[slot.tip];
