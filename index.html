@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0e14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Air Piano 10" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <title>AIR PIANO 10 — 10 Fingers, 10 Keys</title>
+  <style>
+    :root {
+      --bg: #0a0e14;
+      --card: #121923;
+      --border: #233042;
+      --text: #eef4fb;
+      --muted: #8ea1b8;
+      --accent: #00f0ff;
+      --green: #00ff7b;
+      --left-color: #38bdf8;
+      --right-color: #34d399;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #132236 0%, var(--bg) 62%);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: max(14px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom));
+      gap: 12px;
+    }
+
+    header {
+      text-align: center;
+      max-width: 900px;
+    }
+
+    h1 {
+      font-size: clamp(1.45rem, 4.5vw, 2.2rem);
+      letter-spacing: 0.04em;
+      background: linear-gradient(90deg, var(--left-color), var(--green));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: clamp(0.82rem, 2.6vw, 0.94rem);
+      margin-top: 3px;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      max-width: 900px;
+      aspect-ratio: 16 / 9;
+      background: #05080c;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
+    }
+
+    video, canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    video.mirrored {
+      transform: scaleX(-1);
+    }
+
+    .placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-align: center;
+      padding: 20px;
+      color: var(--muted);
+      z-index: 2;
+    }
+
+    .hud {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .pill {
+      background: rgba(10, 14, 20, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      color: var(--text);
+    }
+
+    .pill.ready {
+      border-color: rgba(0, 255, 123, 0.5);
+      color: var(--green);
+    }
+
+    .controls, .range-panel {
+      width: 100%;
+      max-width: 900px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    button, select {
+      background: #192331;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      min-height: 42px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.08s ease;
+    }
+
+    button:active { transform: scale(0.97); }
+    button:hover, select:hover { border-color: var(--green); }
+
+    button.primary {
+      background: linear-gradient(90deg, var(--left-color), var(--green));
+      color: #051314;
+      border: none;
+    }
+
+    button:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .range-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .range-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .range-badge {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--green);
+      background: rgba(0, 255, 123, 0.12);
+      border: 1px solid rgba(0, 255, 123, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .shift-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .shift-row input[type="range"] {
+      flex: 1;
+      min-width: 140px;
+      accent-color: var(--green);
+      height: 6px;
+      cursor: pointer;
+    }
+
+    /* Full keyboard overview (click anywhere to move the 10-key window!) */
+    .full-kb-wrap {
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+    }
+
+    .full-kb {
+      display: flex;
+      gap: 2px;
+      min-width: 520px;
+      height: 46px;
+      align-items: stretch;
+    }
+
+    .mini-key {
+      flex: 1;
+      background: #1f2b3a;
+      border: 1px solid #2b3a4d;
+      border-radius: 0 0 5px 5px;
+      color: #7c90a8;
+      font-size: 0.62rem;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 4px;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.1s ease;
+    }
+
+    .mini-key.sharp {
+      background: #0d131c;
+      color: #607288;
+      height: 76%;
+    }
+
+    .mini-key.in-window-left {
+      background: rgba(56, 189, 248, 0.28);
+      border-color: var(--left-color);
+      color: #e0f6ff;
+      font-weight: 700;
+    }
+
+    .mini-key.in-window-right {
+      background: rgba(52, 211, 153, 0.28);
+      border-color: var(--right-color);
+      color: #dcfce7;
+      font-weight: 700;
+    }
+
+    /* Active 10-key playable piano */
+    .active-keys {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 6px;
+    }
+
+    .piano-key {
+      position: relative;
+      height: 118px;
+      background: linear-gradient(180deg, #f8fbff 0%, #dce6f2 100%);
+      color: #0b1320;
+      border: 2px solid #9cb1c9;
+      border-radius: 6px 6px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 3px 10px;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.06s ease, box-shadow 0.08s ease, background 0.08s ease;
+    }
+
+    .piano-key.is-sharp {
+      background: linear-gradient(180deg, #1d2633 0%, #0d131c 100%);
+      color: #eef4fb;
+      border-color: #3b4c63;
+    }
+
+    .piano-key.left-hand {
+      border-top: 5px solid var(--left-color);
+    }
+
+    .piano-key.right-hand {
+      border-top: 5px solid var(--right-color);
+    }
+
+    .piano-key.pressed {
+      transform: translateY(4px);
+      background: linear-gradient(180deg, var(--green) 0%, #00b85c 100%);
+      color: #03150a;
+      border-color: var(--green);
+      box-shadow: 0 0 22px rgba(0, 255, 123, 0.55);
+    }
+
+    .finger-tag {
+      font-size: 0.68rem;
+      font-weight: 800;
+      opacity: 0.75;
+      letter-spacing: 0.03em;
+    }
+
+    .note-tag {
+      font-size: 0.95rem;
+      font-weight: 900;
+    }
+
+    .hint-text {
+      color: var(--muted);
+      font-size: 0.82rem;
+      text-align: center;
+      margin-top: 10px;
+      line-height: 1.45;
+    }
+
+    @media (max-width: 700px) {
+      .stage {
+        aspect-ratio: auto;
+        height: 44dvh;
+        min-height: 260px;
+      }
+
+      .active-keys {
+        gap: 3px;
+      }
+
+      .piano-key {
+        height: 96px;
+        padding: 6px 2px 8px;
+      }
+
+      .finger-tag { font-size: 0.58rem; }
+      .note-tag { font-size: 0.78rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>AIR PIANO 10</h1>
+    <p>10 fingers = 10 keys. Curl/dip any finger down to play — slide the keyboard to any octave or scale.</p>
+  </header>
+
+  <div class="stage">
+    <video id="webcam" class="mirrored" autoplay playsinline webkit-playsinline muted></video>
+    <canvas id="overlay"></canvas>
+    <div id="placeholder" class="placeholder">
+      <strong style="color:#eef4fb;font-size:1.05rem;">Tap "Start Camera" to play in mid-air</strong>
+      <span>You can also tap any of the 10 keys below directly to test sounds &amp; ranges.</span>
+    </div>
+    <div class="hud">
+      <div id="statusPill" class="pill">Ready • Tap keys or Start Camera</div>
+      <div id="handsPill" class="pill">Hands: 0/2 • Active notes: 0</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="startBtn" class="primary">Start Camera</button>
+    <button id="flipBtn" disabled>Flip Camera</button>
+    <button id="stopBtn" disabled>Stop</button>
+    <select id="scaleSelect" aria-label="Scale">
+      <option value="major">White Keys (C Major)</option>
+      <option value="chromatic">Chromatic (With Sharps)</option>
+      <option value="pentatonic">C Pentatonic (Easy)</option>
+      <option value="minor">A Natural Minor</option>
+    </select>
+    <select id="soundSelect" aria-label="Instrument">
+      <option value="piano">Warm Piano</option>
+      <option value="ep">Electric Piano</option>
+      <option value="synth">Bright Synth</option>
+      <option value="organ">Soft Organ</option>
+    </select>
+  </div>
+
+  <div class="range-panel">
+    <div class="range-header">
+      <span class="range-title">Keyboard Section (click any key on the strip or slide to move)</span>
+      <span id="rangeBadge" class="range-badge">C4 — E5</span>
+    </div>
+
+    <div class="shift-row">
+      <button id="octDownBtn">−1 Oct</button>
+      <button id="stepDownBtn">◀ −1</button>
+      <input id="rangeSlider" type="range" min="0" max="26" value="14" aria-label="Keyboard position" />
+      <button id="stepUpBtn">+1 ▶</button>
+      <button id="octUpBtn">+1 Oct</button>
+    </div>
+
+    <div class="full-kb-wrap">
+      <div id="fullKeyboard" class="full-kb"></div>
+    </div>
+
+    <div id="activeKeys" class="active-keys"></div>
+
+    <p class="hint-text">
+      <strong style="color:var(--left-color)">Left Hand (L5→L1):</strong> Pinky, Ring, Middle, Index, Thumb &nbsp;|&nbsp;
+      <strong style="color:var(--right-color)">Right Hand (R1→R5):</strong> Thumb, Index, Middle, Ring, Pinky
+    </p>
+  </div>
+
+  <script type="module">
+    import {
+      FilesetResolver,
+      HandLandmarker,
+      DrawingUtils
+    } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/+esm";
+
+    // --- Musical Scales (MIDI notes from C2=36 to C7=96) ---
+    const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    const SCALE_INTERVALS = {
+      major: [0, 2, 4, 5, 7, 9, 11],       // White keys
+      chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+      pentatonic: [0, 2, 4, 7, 9],         // Always harmonious
+      minor: [0, 2, 3, 5, 7, 8, 10]        // Natural minor
+    };
+
+    function midiToName(midi) {
+      const name = NOTE_NAMES[midi % 12];
+      const octave = Math.floor(midi / 12) - 1;
+      return `${name}${octave}`;
+    }
+
+    function midiToFreq(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function buildNotePool(scaleKey) {
+      const allowed = new Set(SCALE_INTERVALS[scaleKey]);
+      const notes = [];
+      for (let midi = 36; midi <= 96; midi++) {
+        if (allowed.has(midi % 12)) notes.push(midi);
+      }
+      return notes;
+    }
+
+    // 10 finger slots: Left Pinky..Thumb (0..4), Right Thumb..Pinky (5..9)
+    const FINGER_SLOTS = [
+      { code: "L5", label: "L Pinky", hand: "Left", tip: 20, pip: 18, mcp: 17 },
+      { code: "L4", label: "L Ring", hand: "Left", tip: 16, pip: 14, mcp: 13 },
+      { code: "L3", label: "L Mid", hand: "Left", tip: 12, pip: 10, mcp: 9 },
+      { code: "L2", label: "L Index", hand: "Left", tip: 8, pip: 6, mcp: 5 },
+      { code: "L1", label: "L Thumb", hand: "Left", tip: 4, pip: 3, mcp: 2 },
+      { code: "R1", label: "R Thumb", hand: "Right", tip: 4, pip: 3, mcp: 2 },
+      { code: "R2", label: "R Index", hand: "Right", tip: 8, pip: 6, mcp: 5 },
+      { code: "R3", label: "R Mid", hand: "Right", tip: 12, pip: 10, mcp: 9 },
+      { code: "R4", label: "R Ring", hand: "Right", tip: 16, pip: 14, mcp: 13 },
+      { code: "R5", label: "R Pinky", hand: "Right", tip: 20, pip: 18, mcp: 17 }
+    ];
+
+    // DOM Elements
+    const video = document.getElementById("webcam");
+    const canvas = document.getElementById("overlay");
+    const ctx = canvas.getContext("2d");
+    const placeholder = document.getElementById("placeholder");
+    const statusPill = document.getElementById("statusPill");
+    const handsPill = document.getElementById("handsPill");
+    const startBtn = document.getElementById("startBtn");
+    const flipBtn = document.getElementById("flipBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const scaleSelect = document.getElementById("scaleSelect");
+    const soundSelect = document.getElementById("soundSelect");
+    const rangeSlider = document.getElementById("rangeSlider");
+    const rangeBadge = document.getElementById("rangeBadge");
+    const fullKeyboardEl = document.getElementById("fullKeyboard");
+    const activeKeysEl = document.getElementById("activeKeys");
+    const octDownBtn = document.getElementById("octDownBtn");
+    const stepDownBtn = document.getElementById("stepDownBtn");
+    const stepUpBtn = document.getElementById("stepUpBtn");
+    const octUpBtn = document.getElementById("octUpBtn");
+
+    let notePool = buildNotePool("major");
+    let startIndex = notePool.indexOf(60); // Default to Middle C (C4)
+    if (startIndex < 0) startIndex = 14;
+
+    const pressedState = new Array(10).fill(false);
+    const keyElements = [];
+
+    // --- Polyphonic Web Audio Synthesizer ---
+    let audioCtx = null;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioCtx();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playNote(midi) {
+      const ac = ensureAudio();
+      const now = ac.currentTime;
+      const freq = midiToFreq(midi);
+      const voice = soundSelect.value;
+
+      const master = ac.createGain();
+      master.connect(ac.destination);
+
+      if (voice === "piano") {
+        // Warm acoustic-style piano with two harmonics + lowpass decay
+        const filter = ac.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(Math.min(freq * 7, 5200), now);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.6, 320), now + 0.9);
+        filter.connect(master);
+
+        const osc1 = ac.createOscillator();
+        const osc2 = ac.createOscillator();
+        osc1.type = "triangle";
+        osc2.type = "sine";
+        osc1.frequency.setValueAtTime(freq, now);
+        osc2.frequency.setValueAtTime(freq * 2, now);
+
+        const g2 = ac.createGain();
+        g2.gain.setValueAtTime(0.28, now);
+        osc1.connect(filter);
+        osc2.connect(g2).connect(filter);
+
+        master.gain.setValueAtTime(0.001, now);
+        master.gain.linearRampToValueAtTime(0.28, now + 0.012);
+        master.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + 1.2);
+        osc2.stop(now + 1.2);
+      } else if (voice === "ep") {
+        // Rhodes-like bell tine
+        const osc = ac.createOscillator();
+        const mod = ac.createOscillator();
+        const modGain = ac.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        mod.type = "sine";
+        mod.frequency.setValueAtTime(freq * 4, now);
+        modGain.gain.setValueAtTime(freq * 0.4, now);
+        modGain.gain.exponentialRampToValueAtTime(1, now + 0.35);
+
+        mod.connect(modGain).connect(osc.frequency);
+        osc.connect(master);
+
+        master.gain.setValueAtTime(0.001, now);
+        master.gain.linearRampToValueAtTime(0.25, now + 0.01);
+        master.gain.exponentialRampToValueAtTime(0.001, now + 1.3);
+
+        osc.start(now);
+        mod.start(now);
+        osc.stop(now + 1.35);
+        mod.stop(now + 1.35);
+      } else if (voice === "synth") {
+        const filter = ac.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(2800, now);
+        filter.frequency.exponentialRampToValueAtTime(600, now + 0.5);
+        filter.connect(master);
+
+        const osc = ac.createOscillator();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(freq, now);
+        osc.connect(filter);
+
+        master.gain.setValueAtTime(0.001, now);
+        master.gain.linearRampToValueAtTime(0.16, now + 0.015);
+        master.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+
+        osc.start(now);
+        osc.stop(now + 0.7);
+      } else {
+        // Soft organ
+        [1, 2, 3].forEach((mult, idx) => {
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq * mult, now);
+          g.gain.setValueAtTime(idx === 0 ? 0.16 : 0.06, now);
+          osc.connect(g).connect(master);
+          osc.start(now);
+          osc.stop(now + 0.75);
+        });
+        master.gain.setValueAtTime(0.001, now);
+        master.gain.linearRampToValueAtTime(1, now + 0.02);
+        master.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+      }
+    }
+
+    function getActiveNotes() {
+      return notePool.slice(startIndex, startIndex + 10);
+    }
+
+    function clampStartIndex(idx) {
+      return Math.max(0, Math.min(notePool.length - 10, idx));
+    }
+
+    function renderKeyboards() {
+      startIndex = clampStartIndex(startIndex);
+      rangeSlider.max = String(notePool.length - 10);
+      rangeSlider.value = String(startIndex);
+
+      const activeNotes = getActiveNotes();
+      rangeBadge.textContent = `${midiToName(activeNotes[0])} — ${midiToName(activeNotes[9])}`;
+
+      // Render full keyboard overview strip
+      fullKeyboardEl.innerHTML = "";
+      notePool.forEach((midi, idx) => {
+        const name = midiToName(midi);
+        const el = document.createElement("div");
+        el.className = "mini-key";
+        if (name.includes("#")) el.classList.add("sharp");
+        if (idx >= startIndex && idx < startIndex + 5) {
+          el.classList.add("in-window-left");
+        } else if (idx >= startIndex + 5 && idx < startIndex + 10) {
+          el.classList.add("in-window-right");
+        }
+        el.textContent = name.startsWith("C") && !name.includes("#") ? name : "";
+        el.title = `Jump keyboard to ${name}`;
+        el.addEventListener("click", () => {
+          startIndex = clampStartIndex(idx);
+          renderKeyboards();
+          playNote(midi);
+        });
+        fullKeyboardEl.appendChild(el);
+      });
+
+      // Render active 10 playable keys
+      activeKeysEl.innerHTML = "";
+      keyElements.length = 0;
+      activeNotes.forEach((midi, slotIdx) => {
+        const slot = FINGER_SLOTS[slotIdx];
+        const name = midiToName(midi);
+        const key = document.createElement("button");
+        key.type = "button";
+        key.className = `piano-key ${slot.hand === "Left" ? "left-hand" : "right-hand"}`;
+        if (name.includes("#")) key.classList.add("is-sharp");
+        key.innerHTML = `<span class="finger-tag">${slot.code}</span><span class="note-tag">${name}</span>`;
+
+        const triggerDown = () => {
+          key.classList.add("pressed");
+          playNote(midi);
+        };
+        const triggerUp = () => key.classList.remove("pressed");
+
+        key.addEventListener("pointerdown", triggerDown);
+        key.addEventListener("pointerup", triggerUp);
+        key.addEventListener("pointerleave", triggerUp);
+
+        activeKeysEl.appendChild(key);
+        keyElements.push(key);
+      });
+    }
+
+    function shiftRange(delta) {
+      startIndex = clampStartIndex(startIndex + delta);
+      renderKeyboards();
+    }
+
+    rangeSlider.addEventListener("input", () => {
+      startIndex = clampStartIndex(Number(rangeSlider.value));
+      renderKeyboards();
+    });
+
+    const octaveStep = () => SCALE_INTERVALS[scaleSelect.value].length;
+    octDownBtn.addEventListener("click", () => shiftRange(-octaveStep()));
+    stepDownBtn.addEventListener("click", () => shiftRange(-1));
+    stepUpBtn.addEventListener("click", () => shiftRange(1));
+    octUpBtn.addEventListener("click", () => shiftRange(octaveStep()));
+
+    scaleSelect.addEventListener("change", () => {
+      const currentFirstMidi = getActiveNotes()[0] ?? 60;
+      notePool = buildNotePool(scaleSelect.value);
+      let closest = 0;
+      let bestDiff = Infinity;
+      notePool.forEach((m, i) => {
+        const d = Math.abs(m - currentFirstMidi);
+        if (d < bestDiff) { bestDiff = d; closest = i; }
+      });
+      startIndex = clampStartIndex(closest);
+      renderKeyboards();
+    });
+
+    // Keyboard shortcuts on desktop: Left/Right arrows shift range
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") shiftRange(e.shiftKey ? -octaveStep() : -1);
+      if (e.key === "ArrowRight") shiftRange(e.shiftKey ? octaveStep() : 1);
+    });
+
+    renderKeyboards();
+
+    // --- MediaPipe Two-Hand 10-Finger Detection ---
+    let handLandmarker = null;
+    let stream = null;
+    let rafId = null;
+    let running = false;
+    let facingMode = "user";
+    let lastVideoTime = -1;
+
+    function dist(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    function isFingerPressed(lm, slot) {
+      const wrist = lm[0];
+      const tip = lm[slot.tip];
+      const pip = lm[slot.pip];
+      const mcp = lm[slot.mcp];
+
+      if (slot.tip === 4) {
+        // Thumb press: thumb tip tucks closer to pinky/ring base (landmark 17 or 13)
+        const palmScale = dist(wrist, lm[9]) || 0.1;
+        const thumbToRingMcp = dist(tip, lm[13]);
+        return thumbToRingMcp / palmScale < 0.72;
+      }
+
+      // Finger press (curl/dip down): tip drops below PIP or curls close to wrist
+      const curled = dist(wrist, tip) < dist(wrist, pip) * 1.08;
+      const dipped = tip.y > pip.y - 0.008;
+      return curled || dipped;
+    }
+
+    async function initModel() {
+      if (handLandmarker) return;
+      statusPill.textContent = "Loading 2-hand model...";
+      const vision = await FilesetResolver.forVisionTasks(
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/wasm"
+      );
+      const modelUrl =
+        "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+
+      try {
+        handLandmarker = await HandLandmarker.createFromOptions(vision, {
+          baseOptions: { modelAssetPath: modelUrl, delegate: "GPU" },
+          runningMode: "VIDEO",
+          numHands: 2,
+          minHandDetectionConfidence: 0.45,
+          minHandPresenceConfidence: 0.45,
+          minTrackingConfidence: 0.45
+        });
+      } catch {
+        handLandmarker = await HandLandmarker.createFromOptions(vision, {
+          baseOptions: { modelAssetPath: modelUrl, delegate: "CPU" },
+          runningMode: "VIDEO",
+          numHands: 2,
+          minHandDetectionConfidence: 0.45,
+          minHandPresenceConfidence: 0.45,
+          minTrackingConfidence: 0.45
+        });
+      }
+    }
+
+    function stopStream() {
+      running = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      if (stream) {
+        stream.getTracks().forEach((t) => t.stop());
+        stream = null;
+      }
+      video.srcObject = null;
+    }
+
+    async function startCamera() {
+      const isPortrait = window.innerHeight > window.innerWidth;
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: facingMode },
+          width: { ideal: isPortrait ? 720 : 1280 },
+          height: { ideal: isPortrait ? 1280 : 720 }
+        },
+        audio: false
+      });
+      video.srcObject = stream;
+      video.classList.toggle("mirrored", facingMode === "user");
+      await video.play();
+
+      placeholder.style.display = "none";
+      running = true;
+      lastVideoTime = -1;
+      stopBtn.disabled = false;
+      flipBtn.disabled = false;
+      statusPill.textContent = "Live • Curl any finger to play";
+      statusPill.classList.add("ready");
+      detectLoop();
+    }
+
+    function detectLoop() {
+      if (!running) return;
+
+      if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+        lastVideoTime = video.currentTime;
+        if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+        }
+
+        const results = handLandmarker.detectForVideo(video, performance.now());
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const hands = results.landmarks || [];
+        const isMirrored = facingMode === "user";
+        const activeNotes = getActiveNotes();
+        const nextPressed = new Array(10).fill(false);
+
+        // Assign left/right hand cleanly by screen X position (left side of screen = Left hand)
+        const handEntries = hands.map((lm, i) => {
+          const screenX = isMirrored ? 1 - lm[0].x : lm[0].x;
+          return { lm, screenX };
+        });
+
+        let leftHand = null;
+        let rightHand = null;
+
+        if (handEntries.length === 2) {
+          handEntries.sort((a, b) => a.screenX - b.screenX);
+          leftHand = handEntries[0].lm;
+          rightHand = handEntries[1].lm;
+        } else if (handEntries.length === 1) {
+          if (handEntries[0].screenX < 0.5) leftHand = handEntries[0].lm;
+          else rightHand = handEntries[0].lm;
+        }
+
+        // Draw landmarks
+        ctx.save();
+        if (isMirrored) {
+          ctx.scale(-1, 1);
+          ctx.translate(-canvas.width, 0);
+        }
+        const drawingUtils = new DrawingUtils(ctx);
+        if (leftHand) {
+          drawingUtils.drawConnectors(leftHand, HandLandmarker.HAND_CONNECTIONS, {
+            color: "#38bdf8",
+            lineWidth: 2.5
+          });
+        }
+        if (rightHand) {
+          drawingUtils.drawConnectors(rightHand, HandLandmarker.HAND_CONNECTIONS, {
+            color: "#34d399",
+            lineWidth: 2.5
+          });
+        }
+        ctx.restore();
+
+        // Evaluate all 10 finger slots and draw fingertip note badges
+        ctx.font = "bold 13px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "center";
+
+        FINGER_SLOTS.forEach((slot, slotIdx) => {
+          const lm = slot.hand === "Left" ? leftHand : rightHand;
+          if (!lm) return;
+
+          const pressed = isFingerPressed(lm, slot);
+          nextPressed[slotIdx] = pressed;
+
+          const tip = lm[slot.tip];
+          const x = (isMirrored ? 1 - tip.x : tip.x) * canvas.width;
+          const y = tip.y * canvas.height;
+          const noteLabel = midiToName(activeNotes[slotIdx]);
+
+          ctx.beginPath();
+          ctx.arc(x, y, pressed ? 11 : 7, 0, Math.PI * 2);
+          ctx.fillStyle = pressed ? "#00ff7b" : (slot.hand === "Left" ? "#38bdf8" : "#34d399");
+          ctx.fill();
+          ctx.strokeStyle = "#051018";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = pressed ? "#00ff7b" : "#eef4fb";
+          ctx.fillText(noteLabel, x, y - 14);
+        });
+
+        // Trigger newly pressed notes & update piano UI
+        let activeCount = 0;
+        for (let i = 0; i < 10; i++) {
+          if (nextPressed[i]) activeCount++;
+          if (nextPressed[i] && !pressedState[i]) {
+            playNote(activeNotes[i]);
+            if (navigator.vibrate) navigator.vibrate(25);
+          }
+          pressedState[i] = nextPressed[i];
+          if (keyElements[i]) {
+            keyElements[i].classList.toggle("pressed", nextPressed[i]);
+          }
+        }
+
+        handsPill.textContent = `Hands: ${hands.length}/2 • Active notes: ${activeCount}`;
+      }
+
+      rafId = requestAnimationFrame(detectLoop);
+    }
+
+    startBtn.addEventListener("click", async () => {
+      startBtn.disabled = true;
+      ensureAudio();
+      try {
+        await initModel();
+        await startCamera();
+      } catch (err) {
+        statusPill.textContent = `Camera error: ${err.message}`;
+        startBtn.disabled = false;
+      }
+    });
+
+    flipBtn.addEventListener("click", async () => {
+      if (!running) return;
+      flipBtn.disabled = true;
+      stopStream();
+      facingMode = facingMode === "user" ? "environment" : "user";
+      try {
+        await startCamera();
+      } catch (err) {
+        facingMode = facingMode === "user" ? "environment" : "user";
+        statusPill.textContent = `Flip failed: ${err.message}`;
+        await startCamera().catch(() => {});
+      }
+    });
+
+    stopBtn.addEventListener("click", () => {
+      stopStream();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      placeholder.style.display = "flex";
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      flipBtn.disabled = true;
+      pressedState.fill(false);
+      keyElements.forEach((el) => el.classList.remove("pressed"));
+      statusPill.textContent = "Stopped";
+    });
+  </script>
+</body>
+</html>

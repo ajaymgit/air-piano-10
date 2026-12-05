@@ -1,0 +1,9 @@
+{
+  "name": "AIR PIANO 10 — 10 Fingers, 10 Keys",
+  "short_name": "Air Piano 10",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0a0e14",
+  "theme_color": "#0a0e14",
+  "orientation": "portrait"
+}
